@@ -26,6 +26,7 @@ func main() {
 	if err := db.Init(dbPath); err != nil {
 		log.Fatal(err)
 	}
+	defer db.DB.Close()
 
 	http.Handle("/", http.FileServer(http.Dir(webDir)))
 
@@ -33,6 +34,7 @@ func main() {
 
 	err := http.ListenAndServe(":"+port, nil)
 	if err != nil {
-		log.Fatal(err)
+		log.Println(err)
+		return
 	}
 }

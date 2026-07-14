@@ -42,6 +42,8 @@ func Tasks(limit int, search string) ([]*Task, error) {
 		args  []any
 	)
 
+	searchDate, parseErr := time.Parse("02.01.2006", search)
+
 	switch {
 	case search == "":
 		query = `
@@ -52,31 +54,27 @@ func Tasks(limit int, search string) ([]*Task, error) {
 		`
 		args = append(args, limit)
 
+	case parseErr == nil:
+		query = `
+			SELECT id, date, title, comment, repeat
+			FROM scheduler
+			WHERE date = ?
+			ORDER BY date ASC
+			LIMIT ?
+		`
+		args = append(args, searchDate.Format("20060102"), limit)
+
 	default:
-		searchDate, err := time.Parse("02.01.2006", search)
+		query = `
+			SELECT id, date, title, comment, repeat
+			FROM scheduler
+			WHERE title LIKE ? OR comment LIKE ?
+			ORDER BY date ASC
+			LIMIT ?
+		`
 
-		if err == nil {
-			query = `
-				SELECT id, date, title, comment, repeat
-				FROM scheduler
-				WHERE date = ?
-				ORDER BY date ASC
-				LIMIT ?
-			`
-
-			args = append(args, searchDate.Format("20060102"), limit)
-		} else {
-			query = `
-				SELECT id, date, title, comment, repeat
-				FROM scheduler
-				WHERE title LIKE ? OR comment LIKE ?
-				ORDER BY date ASC
-				LIMIT ?
-			`
-
-			pattern := "%" + search + "%"
-			args = append(args, pattern, pattern, limit)
-		}
+		pattern := "%" + search + "%"
+		args = append(args, pattern, pattern, limit)
 	}
 
 	rows, err := DB.Query(query, args...)

@@ -36,6 +36,7 @@ func Init(dbFile string) error {
 	}
 
 	if err := DB.Ping(); err != nil {
+		DB.Close()
 		return fmt.Errorf("база данных не доступна: %w", err)
 	}
 

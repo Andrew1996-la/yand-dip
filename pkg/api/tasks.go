@@ -6,22 +6,31 @@ import (
 	"github.com/Andrew1996-la/backend-diplom/pkg/db"
 )
 
+const tasksLimit = 50
+
 type tasksResponse struct {
 	Tasks []*db.Task `json:"tasks"`
 }
 
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errorResponse{
+			Error: "method not allowed",
+		})
+		return
+	}
+
 	search := r.FormValue("search")
 
-	tasks, err := db.Tasks(50, search)
+	tasks, err := db.Tasks(tasksLimit, search)
 	if err != nil {
-		writeJson(w, errorResponse{
+		writeJSON(w, http.StatusInternalServerError, errorResponse{
 			Error: err.Error(),
 		})
 		return
 	}
 
-	writeJson(w, tasksResponse{
+	writeJSON(w, http.StatusOK, tasksResponse{
 		Tasks: tasks,
 	})
 }
@@ -29,19 +38,19 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 func getTaskHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.FormValue("id")
 	if id == "" {
-		writeJson(w, map[string]string{
-			"error": "Не указан идентификатор",
+		writeJSON(w, http.StatusBadRequest, errorResponse{
+			Error: "Не указан идентификатор",
 		})
 		return
 	}
 
 	task, err := db.GetTask(id)
 	if err != nil {
-		writeJson(w, errorResponse{
+		writeJSON(w, http.StatusNotFound, errorResponse{
 			Error: err.Error(),
 		})
 		return
 	}
 
-	writeJson(w, task)
+	writeJSON(w, http.StatusOK, task)
 }
